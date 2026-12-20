@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand: deep navy primary, teal secondary, light neutral background -->
+    <color name="brand_primary">#1E3A5F</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#D6E3F7</color>
+    <color name="brand_on_primary_container">#0B1D33</color>
+    <color name="brand_secondary">#00796B</color>
+    <color name="brand_on_secondary">#FFFFFF</color>
+    <color name="brand_secondary_container">#B2EBE3</color>
+    <color name="brand_on_secondary_container">#00201C</color>
+    <color name="brand_background">#F5F7FA</color>
+    <color name="brand_surface">#FFFFFF</color>
+    <color name="brand_on_surface">#1A1C1E</color>
+    <color name="brand_surface_variant">#E1E6EE</color>
+    <color name="brand_on_surface_variant">#44474E</color>
+    <color name="brand_outline">#74777F</color>
+    <color name="brand_error">#BA1A1A</color>
+    <color name="brand_on_error">#FFFFFF</color>
+    <color name="surface_container_lowest">#FFFFFF</color>
+    <color name="surface_container_low">#FFFFFF</color>
+    <color name="surface_container">#EEF2F7</color>
+    <color name="surface_container_high">#E8ECF2</color>
+    <color name="surface_container_highest">#E2E7EE</color>
+
+    <!-- Status chips: light fill + dark text, readable in both themes -->
+    <color name="chip_open_bg">#D7F5E3</color>
+    <color name="chip_open_text">#0B5D2A</color>
+    <color name="chip_draft_bg">#E4E6EB</color>
+    <color name="chip_draft_text">#3C4049</color>
+    <color name="chip_closed_bg">#FFE9C2</color>
+    <color name="chip_closed_text">#6B4100</color>
+    <color name="chip_cancelled_bg">#FFDAD6</color>
+    <color name="chip_cancelled_text">#8C1D18</color>
+    <color name="chip_registered_bg">#C8F0EA</color>
+    <color name="chip_registered_text">#00574D</color>
+    <color name="chip_attended_bg">#D6E3F7</color>
+    <color name="chip_attended_text">#0B1D33</color>
+    <color name="chip_sample_bg">#EDE7F6</color>
+    <color name="chip_sample_text">#4A2C7A</color>
+
+    <color name="banner_bg">#FFF4DB</color>
+    <color name="banner_text">#5C3D00</color>
+</resources>

@@ -1,0 +1,172 @@
+<resources>
+    <string name="app_name">EventFlow</string>
+    <string name="app_tagline">Community event registration</string>
+
+    <!-- Common -->
+    <string name="action_logout">Log out</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="logout_confirm_title">Log out?</string>
+    <string name="logout_confirm_message">You will return to the sign-in screen.</string>
+    <string name="sample_badge">SAMPLE</string>
+    <string name="sample_banner">Phase 1 prototype · showing local sample data, not real records</string>
+    <string name="loading">Loading</string>
+
+    <!-- Login -->
+    <string name="login_prototype_notice">Local prototype: no real accounts yet. Choose a role to try each workflow.</string>
+    <string name="label_email">Email</string>
+    <string name="label_password">Password</string>
+    <string name="label_sign_in_as">Sign in as</string>
+    <string name="role_participant">Participant</string>
+    <string name="role_organizer">Organizer</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="login_demo_accounts">Sample accounts (any password of 6+ characters):\nParticipant: juan@eventflow.local\nOrganizer: organizer@eventflow.local</string>
+    <string name="error_email_required">Email is required</string>
+    <string name="error_email_invalid">Enter a valid email address</string>
+    <string name="error_password_required">Password is required</string>
+    <string name="error_password_too_short">Password must be at least 6 characters</string>
+    <string name="error_role_mismatch_participant">This account is a Participant account. Select Participant to sign in.</string>
+    <string name="error_role_mismatch_organizer">This account is an Organizer account. Select Organizer to sign in.</string>
+    <string name="error_account_inactive">This account is deactivated. Contact the administrator.</string>
+
+    <!-- Event list -->
+    <string name="title_events">Upcoming events</string>
+    <string name="signed_in_as">Signed in as %1$s</string>
+    <string name="hint_search_events">Search by title or venue</string>
+    <string name="filter_all">All</string>
+    <string name="filter_available">Seats available</string>
+    <string name="filter_this_week">Next 7 days</string>
+    <string name="seats_left">%1$d of %2$d seats left</string>
+    <string name="seats_full">Full · waitlist open</string>
+    <string name="seats_closed">Registration closed</string>
+    <string name="empty_events_title">No upcoming events</string>
+    <string name="empty_events_message">Published events will appear here.</string>
+    <string name="empty_search_title">No matching events</string>
+    <string name="empty_search_message">Try another search or filter.</string>
+
+    <!-- Event / registration statuses -->
+    <string name="status_draft">Draft</string>
+    <string name="status_open">Open</string>
+    <string name="status_closed">Closed</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_registered">Registered</string>
+    <string name="status_waitlisted">Waitlisted</string>
+    <string name="status_attended">Attended</string>
+
+    <!-- Event details -->
+    <string name="title_event_details">Event details</string>
+    <string name="detail_deadline">Registration deadline: %1$s</string>
+    <string name="detail_cutoff">Cancellation cutoff: %1$s</string>
+    <string name="slots_left_label">Slots left</string>
+    <string name="slots_left_value">%1$d / %2$d</string>
+    <string name="waitlist_count">%1$d on the waitlist</string>
+    <string name="about_event">About this event</string>
+    <string name="your_registration">Your registration</string>
+    <string name="my_registered_since">Registered on %1$s</string>
+    <string name="my_waitlist_position">You are #%1$d on the waitlist. You will get a seat automatically if one is released.</string>
+    <string name="my_attended">Your attendance has been recorded.</string>
+    <string name="action_register">Register</string>
+    <string name="action_join_waitlist">Join waitlist</string>
+    <string name="action_cancel_registration">Cancel registration</string>
+    <string name="action_leave_waitlist">Leave waitlist</string>
+    <string name="cancel_confirm_title">Cancel your registration?</string>
+    <string name="cancel_confirm_message">Your seat will be released and given to the next person on the waitlist. You can register again later only if seats are still available.</string>
+    <string name="leave_waitlist_confirm_title">Leave the waitlist?</string>
+    <string name="leave_waitlist_confirm_message">You will lose your place in the queue.</string>
+    <string name="action_confirm_cancel">Yes, cancel</string>
+    <string name="action_keep">Keep it</string>
+    <string name="waitlist_offer_title">Event is full</string>
+    <string name="waitlist_offer_message">All seats are taken. Join the waitlist to get a seat automatically if someone cancels.</string>
+    <string name="msg_registered">You are registered. See you there!</string>
+    <string name="msg_waitlisted">You joined the waitlist.</string>
+    <string name="msg_cancelled">Your registration was cancelled and the seat was released.</string>
+    <string name="msg_left_waitlist">You left the waitlist.</string>
+    <string name="empty_event_not_found_title">Event not found</string>
+    <string name="empty_event_not_found_message">It may have been removed.</string>
+
+    <!-- Registration rule messages -->
+    <string name="error_account_inactive_short">Your account is deactivated. Contact the administrator.</string>
+    <string name="error_role_not_allowed">Only participant accounts can register for events.</string>
+    <string name="error_event_not_found">This event no longer exists.</string>
+    <string name="error_event_not_open">Registration is closed for this event.</string>
+    <string name="error_event_cancelled">This event has been cancelled.</string>
+    <string name="error_event_started">This event has already started.</string>
+    <string name="error_deadline_passed">The registration deadline has passed.</string>
+    <string name="error_already_registered">You are already registered for this event.</string>
+    <string name="error_already_waitlisted">You are already on the waitlist for this event.</string>
+    <string name="error_event_full">Event is full.</string>
+    <string name="error_seats_available">Seats are available. Register directly instead.</string>
+    <string name="error_registration_not_found">Registration not found.</string>
+    <string name="error_not_owner">You can only cancel your own registration.</string>
+    <string name="error_not_active">This registration is no longer active.</string>
+    <string name="error_cutoff_passed">The cancellation cutoff has passed. Please contact the organizer.</string>
+
+    <!-- Organizer dashboard -->
+    <string name="title_organizer_dashboard">My events</string>
+    <string name="stat_events">Events</string>
+    <string name="stat_seats_taken">Seats taken</string>
+    <string name="stat_waitlisted">Waitlisted</string>
+    <string name="organizer_occupancy">%1$d / %2$d registered · %3$d waitlisted</string>
+    <string name="action_participants">Participants</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_new_event">New event</string>
+    <string name="empty_organizer_title">No events yet</string>
+    <string name="empty_organizer_message">Tap New event to create your first event.</string>
+
+    <!-- Event form -->
+    <string name="title_create_event">Create event</string>
+    <string name="title_edit_event">Edit event</string>
+    <string name="label_title">Event title</string>
+    <string name="label_description">Description</string>
+    <string name="label_venue">Venue</string>
+    <string name="section_schedule">Schedule (Philippine time, UTC+8)</string>
+    <string name="label_start">Starts</string>
+    <string name="label_end">Ends</string>
+    <string name="label_capacity">Capacity (seats)</string>
+    <string name="label_deadline">Registration deadline</string>
+    <string name="label_cutoff">Cancellation cutoff</string>
+    <string name="helper_deadline">Must be before the event starts</string>
+    <string name="helper_cutoff">Participants cannot cancel after this time. Default: 24 hours before the start.</string>
+    <string name="occupancy_note">%1$d seats are already taken. Capacity cannot be set lower than this.</string>
+    <string name="action_save_draft">Save as draft</string>
+    <string name="action_publish">Publish</string>
+    <string name="action_save_changes">Save changes</string>
+    <string name="msg_draft_saved">Draft saved. It is not visible to participants yet.</string>
+    <string name="msg_event_published">Event published.</string>
+    <string name="msg_event_updated">Changes saved.</string>
+    <string name="msg_fix_errors">Please correct the highlighted fields.</string>
+    <string name="error_field_required">This field is required</string>
+    <string name="error_too_long">This text is too long</string>
+    <string name="error_start_in_past">The start must be in the future</string>
+    <string name="error_end_before_start">The end must be after the start</string>
+    <string name="error_capacity_invalid">Enter a whole number of at least 1</string>
+    <string name="error_capacity_too_large">Capacity cannot exceed 10,000</string>
+    <string name="error_capacity_below_occupancy">Capacity cannot be lower than the seats already taken</string>
+    <string name="error_deadline_after_start">The deadline must be before the event starts</string>
+    <string name="error_deadline_in_past">The deadline must be in the future</string>
+    <string name="error_cutoff_after_start">The cutoff must be before the event starts</string>
+    <string name="error_not_event_owner">You can only manage events you created.</string>
+    <string name="error_event_not_editable">Cancelled events cannot be edited.</string>
+    <string name="pick_start">Event start</string>
+    <string name="pick_end">Event end</string>
+    <string name="pick_deadline">Registration deadline</string>
+    <string name="pick_cutoff">Cancellation cutoff</string>
+
+    <!-- Participant list -->
+    <string name="title_participants">Participants</string>
+    <string name="participant_summary">%1$d registered · %2$d waitlisted · %3$d cancelled · %4$d attended</string>
+    <string name="hint_search_participants">Search participants by name</string>
+    <string name="filter_status_all">All (%1$d)</string>
+    <string name="filter_status_registered">Registered (%1$d)</string>
+    <string name="filter_status_waitlisted">Waitlisted (%1$d)</string>
+    <string name="filter_status_cancelled">Cancelled (%1$d)</string>
+    <string name="filter_status_attended">Attended (%1$d)</string>
+    <string name="participant_detail_registered">Registered %1$s</string>
+    <string name="participant_detail_promoted">Promoted from waitlist %1$s</string>
+    <string name="participant_detail_waitlisted">Waitlist #%1$d · joined %2$s</string>
+    <string name="participant_detail_cancelled">Cancelled %1$s</string>
+    <string name="participant_detail_attended">Attended %1$s</string>
+    <string name="empty_participants_title">No participants yet</string>
+    <string name="empty_participants_message">Registrations for this event will appear here.</string>
+    <string name="empty_participants_filtered_title">No matching participants</string>
+    <string name="empty_participants_filtered_message">Try another name or status filter.</string>
+</resources>
