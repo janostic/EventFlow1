@@ -9,10 +9,16 @@ sealed interface SaveEventResult {
     data object NotOwner : SaveEventResult
     data object NotEditable : SaveEventResult
     data object CapacityBelowOccupancy : SaveEventResult
+    data object NetworkError : SaveEventResult
+    data object PermissionDenied : SaveEventResult
 }
 
 interface EventRepository {
-    fun observeEvents(): Flow<List<Event>>
+    /** Events participants may see: OPEN or CLOSED, sorted by start time. */
+    fun observePublishedEvents(): Flow<List<Event>>
+
+    /** Every event [organizerId] created, drafts included, sorted by start time. */
+    fun observeOrganizerEvents(organizerId: String): Flow<List<Event>>
 
     fun observeEvent(eventId: String): Flow<Event?>
 

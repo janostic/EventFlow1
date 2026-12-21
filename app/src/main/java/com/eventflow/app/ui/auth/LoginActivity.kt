@@ -15,7 +15,7 @@ import com.eventflow.app.ui.common.collectWhenStarted
 import com.eventflow.app.ui.common.text
 import com.google.android.material.snackbar.Snackbar
 
-/** Screen 1 — Login with a mock role (Phase 1). */
+/** Screen 1 — Sign in. Firebase Authentication in Firebase mode, mock accounts otherwise. */
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityLoginBinding
@@ -33,7 +33,13 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // The sample-account hints only apply to the local prototype data.
+        val localMode = !appContainer.usesFirebase
+        binding.prototypeNotice.isVisible = localMode
+        binding.demoAccountsText.isVisible = localMode
+
         binding.loginButton.setOnClickListener { submit() }
+        binding.createAccountButton.setOnClickListener { startActivity(AppNavigator.register(this)) }
         binding.passwordInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 submit()
@@ -72,6 +78,7 @@ class LoginActivity : AppCompatActivity() {
         binding.emailInput.isEnabled = !state.isLoading
         binding.passwordInput.isEnabled = !state.isLoading
         binding.roleToggle.isEnabled = !state.isLoading
+        binding.createAccountButton.isEnabled = !state.isLoading
     }
 
     private fun openHome(role: Role) {

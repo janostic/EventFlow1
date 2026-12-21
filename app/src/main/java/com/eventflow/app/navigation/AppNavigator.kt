@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import com.eventflow.app.data.model.Role
 import com.eventflow.app.ui.auth.LoginActivity
+import com.eventflow.app.ui.auth.RegisterActivity
 import com.eventflow.app.ui.events.EventDetailsActivity
 import com.eventflow.app.ui.events.EventListActivity
 import com.eventflow.app.ui.organizer.EventFormActivity
@@ -28,6 +29,8 @@ object AppNavigator {
     fun login(context: Context): Intent =
         Intent(context, LoginActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+
+    fun register(context: Context): Intent = Intent(context, RegisterActivity::class.java)
 
     fun eventDetails(context: Context, eventId: String): Intent =
         Intent(context, EventDetailsActivity::class.java).putExtra(EXTRA_EVENT_ID, eventId)

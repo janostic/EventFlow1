@@ -116,7 +116,8 @@ class EventFormViewModel(
             endAt = s.endAt?.takeIf { it.isAfter(value) } ?: value.plus(Duration.ofHours(2)),
             deadline = s.deadline ?: value.minus(Duration.ofHours(1)),
             cutoff = s.cutoff ?: value.minus(Duration.ofHours(24)),
-            errors = s.errors - EventField.START - EventField.END,
+            // All four schedule fields now hold a value; earlier errors on them are stale.
+            errors = s.errors - EventField.START - EventField.END - EventField.DEADLINE - EventField.CUTOFF,
         )
     }
 
@@ -174,6 +175,9 @@ class EventFormViewModel(
                 SaveEventResult.NotEditable ->
                     _events.send(FormEvent.ShowMessage(UiMessage(R.string.error_event_not_editable)))
                 SaveEventResult.NotFound -> _events.send(FormEvent.ShowMessage(UiMessage(R.string.error_event_not_found)))
+                SaveEventResult.NetworkError -> _events.send(FormEvent.ShowMessage(UiMessage(R.string.error_network)))
+                SaveEventResult.PermissionDenied ->
+                    _events.send(FormEvent.ShowMessage(UiMessage(R.string.error_permission_denied)))
             }
         }
     }

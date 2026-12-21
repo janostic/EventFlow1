@@ -72,9 +72,27 @@ class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
                     )
                 )
                 LoginResult.AccountInactive -> LoginEvent.ShowMessage(UiMessage(R.string.error_account_inactive))
+                LoginResult.InvalidCredentials -> LoginEvent.ShowMessage(UiMessage(R.string.error_invalid_credentials))
+                LoginResult.ProfileMissing -> LoginEvent.ShowMessage(UiMessage(R.string.error_profile_missing))
+                LoginResult.NetworkError -> LoginEvent.ShowMessage(UiMessage(R.string.error_network))
+                LoginResult.Failed -> LoginEvent.ShowMessage(UiMessage(R.string.error_auth_failed))
             }
             _events.send(event)
         }
+    }
+
+    /** Skips the form when a sign-in survived from an earlier run (Firebase keeps it on the device). */
+    private fun restoreSession() {
+        _uiState.update { it.copy(isLoading = true) }
+        viewModelScope.launch {
+            val user = authRepository.restoreSession()
+            _uiState.update { it.copy(isLoading = false) }
+            if (user != null) _events.send(LoginEvent.OpenHome(user.role))
+        }
+    }
+
+    init {
+        restoreSession()
     }
 
     companion object {

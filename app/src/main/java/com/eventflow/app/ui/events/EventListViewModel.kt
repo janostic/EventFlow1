@@ -52,7 +52,7 @@ class EventListViewModel(
     private val filter = MutableStateFlow(EventFilter.ALL)
 
     val uiState: StateFlow<UiState> = combine(
-        eventRepository.observeEvents(),
+        eventRepository.observePublishedEvents(),
         registrationRepository.observeUserRegistrations(user.uid),
         query,
         filter,
@@ -110,7 +110,8 @@ class EventListViewModel(
         event.status != EventStatus.OPEN ||
             !now.isBefore(event.registrationDeadline) ||
             !now.isBefore(event.startAt) -> SeatState.CLOSED
-        event.isFull -> SeatState.FULL
+        // Seats held for waitlisted people awaiting approval count as full to newcomers.
+        !event.acceptsDirectRegistration -> SeatState.FULL
         else -> SeatState.AVAILABLE
     }
 

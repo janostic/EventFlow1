@@ -18,12 +18,22 @@ enum class RegistrationError {
     DEADLINE_PASSED,
     ALREADY_REGISTERED,
     ALREADY_WAITLISTED,
+    WAITLIST_DECLINED,
     EVENT_FULL,
     SEATS_AVAILABLE,
     REGISTRATION_NOT_FOUND,
     NOT_OWNER,
     NOT_ACTIVE,
     CANCELLATION_CUTOFF_PASSED,
+    NOT_EVENT_ORGANIZER,
+    NOT_WAITLISTED,
+    NO_FREE_SEAT,
+
+    /** Firebase mode only: the server could not be reached. */
+    NETWORK_ERROR,
+
+    /** Firebase mode only: the security rules refused the write. */
+    PERMISSION_DENIED,
 }
 
 sealed interface RegistrationResult {
@@ -33,13 +43,7 @@ sealed interface RegistrationResult {
 }
 
 sealed interface CancellationResult {
-    /** [promoted] is the waitlisted registration that received the released seat, if any. */
-    data class Success(
-        val event: Event,
-        val cancelled: Registration,
-        val promoted: Registration?,
-    ) : CancellationResult
-
+    data class Success(val event: Event, val cancelled: Registration) : CancellationResult
     data class Failure(val error: RegistrationError) : CancellationResult
 }
 
@@ -50,6 +54,11 @@ sealed interface CancellationResult {
  * saving anything. The caller must run it inside one atomic operation (a lock
  * in Phase 1, a Firestore transaction later), so the counters and the
  * registration change together or not at all (BR-24).
+ *
+ * Waitlist policy: seats are never handed out automatically. A seat freed by a
+ * cancellation or a capacity increase stays open, and the organizer chooses who
+ * gets it with [approve]. While anyone is waitlisted, newcomers join the
+ * waitlist instead of taking the free seat ([Event.acceptsDirectRegistration]).
  */
 object RegistrationEngine {
 
@@ -67,9 +76,8 @@ object RegistrationEngine {
         if (!now.isBefore(event.startAt)) return RegistrationError.EVENT_STARTED
         if (!now.isBefore(event.registrationDeadline)) return RegistrationError.DEADLINE_PASSED
 
-        val active = eventRegistrations.firstOrNull {
-            it.eventId == event.eventId && it.userId == user.uid && it.status.isActive
-        }
+        val mine = eventRegistrations.filter { it.eventId == event.eventId && it.userId == user.uid }
+        val active = mine.firstOrNull { it.status.isActive }
         if (active != null) {
             return if (active.status == RegistrationStatus.WAITLISTED) {
                 RegistrationError.ALREADY_WAITLISTED
@@ -77,6 +85,8 @@ object RegistrationEngine {
                 RegistrationError.ALREADY_REGISTERED
             }
         }
+        // The organizer's decision stands: a declined participant cannot try again.
+        if (mine.any { it.status == RegistrationStatus.DECLINED }) return RegistrationError.WAITLIST_DECLINED
         return null
     }
 
@@ -88,7 +98,7 @@ object RegistrationEngine {
         registrationId: String,
     ): RegistrationResult {
         checkEligibility(event, user, eventRegistrations, now)?.let { return RegistrationResult.Failure(it) }
-        if (event.isFull) return RegistrationResult.Failure(RegistrationError.EVENT_FULL)
+        if (!event.acceptsDirectRegistration) return RegistrationResult.Failure(RegistrationError.EVENT_FULL)
 
         val registration = Registration(
             registrationId = registrationId,
@@ -112,7 +122,7 @@ object RegistrationEngine {
         registrationId: String,
     ): RegistrationResult {
         checkEligibility(event, user, eventRegistrations, now)?.let { return RegistrationResult.Failure(it) }
-        if (!event.isFull) return RegistrationResult.Failure(RegistrationError.SEATS_AVAILABLE)
+        if (event.acceptsDirectRegistration) return RegistrationResult.Failure(RegistrationError.SEATS_AVAILABLE)
 
         val sequence = event.waitlistSequence + 1
         val registration = Registration(
@@ -131,9 +141,9 @@ object RegistrationEngine {
     }
 
     /**
-     * Cancels the actor's own registration (BR-08, BR-09) and, when a seat is
-     * released, promotes the earliest waitlisted participant (BR-10).
-     * A waitlisted participant may leave the waitlist at any time; this releases no seat.
+     * Cancels the actor's own registration (BR-08, BR-09). A released seat stays
+     * free for the organizer to give out with [approve]. A waitlisted participant
+     * may leave the waitlist at any time; this releases no seat.
      */
     fun cancel(
         event: Event,
@@ -153,7 +163,6 @@ object RegistrationEngine {
             return CancellationResult.Success(
                 event = event.copy(waitlistCount = (event.waitlistCount - 1).coerceAtLeast(0)),
                 cancelled = cancelled,
-                promoted = null,
             )
         }
 
@@ -161,20 +170,62 @@ object RegistrationEngine {
             return CancellationResult.Failure(RegistrationError.CANCELLATION_CUTOFF_PASSED)
         }
 
-        var updated = event.copy(occupiedCount = (event.occupiedCount - 1).coerceAtLeast(0))
-        val next = nextInQueue(eventRegistrations, excludingId = registration.registrationId)
-        val promoted = if (next != null && canPromote(updated, now)) {
-            next.copy(status = RegistrationStatus.REGISTERED, promotedAt = now)
-        } else {
-            null
-        }
-        if (promoted != null) {
-            updated = updated.copy(
-                occupiedCount = updated.occupiedCount + 1,
-                waitlistCount = (updated.waitlistCount - 1).coerceAtLeast(0),
-            )
-        }
-        return CancellationResult.Success(updated, cancelled, promoted)
+        return CancellationResult.Success(
+            event = event.copy(occupiedCount = (event.occupiedCount - 1).coerceAtLeast(0)),
+            cancelled = cancelled,
+        )
+    }
+
+    /**
+     * The organizer gives a free seat to a waitlisted participant, in any order.
+     * Refused when no seat is free: capacity is never exceeded.
+     */
+    fun approve(
+        event: Event,
+        eventRegistrations: List<Registration>,
+        registrationId: String,
+        organizer: User,
+        now: Instant,
+    ): RegistrationResult {
+        waitlistDecisionError(event, eventRegistrations, registrationId, organizer)
+            ?.let { return RegistrationResult.Failure(it) }
+        if (!now.isBefore(event.startAt)) return RegistrationResult.Failure(RegistrationError.EVENT_STARTED)
+        if (event.isFull) return RegistrationResult.Failure(RegistrationError.NO_FREE_SEAT)
+
+        val registration = eventRegistrations.first { it.registrationId == registrationId }
+        return RegistrationResult.Success(
+            event = event.copy(
+                occupiedCount = event.occupiedCount + 1,
+                waitlistCount = (event.waitlistCount - 1).coerceAtLeast(0),
+            ),
+            registration = registration.copy(
+                status = RegistrationStatus.REGISTERED,
+                promotedAt = now,
+                markedBy = organizer.uid,
+            ),
+        )
+    }
+
+    /** The organizer removes a waitlisted participant. Allowed whether or not a seat is free. */
+    fun decline(
+        event: Event,
+        eventRegistrations: List<Registration>,
+        registrationId: String,
+        organizer: User,
+        now: Instant,
+    ): RegistrationResult {
+        waitlistDecisionError(event, eventRegistrations, registrationId, organizer)
+            ?.let { return RegistrationResult.Failure(it) }
+
+        val registration = eventRegistrations.first { it.registrationId == registrationId }
+        return RegistrationResult.Success(
+            event = event.copy(waitlistCount = (event.waitlistCount - 1).coerceAtLeast(0)),
+            registration = registration.copy(
+                status = RegistrationStatus.DECLINED,
+                declinedAt = now,
+                markedBy = organizer.uid,
+            ),
+        )
     }
 
     /** 1-based position in the waitlist, or null if [registration] is not waitlisted. */
@@ -186,11 +237,21 @@ object RegistrationEngine {
         } + 1
     }
 
-    private fun nextInQueue(registrations: List<Registration>, excludingId: String): Registration? =
-        registrations
-            .filter { it.status == RegistrationStatus.WAITLISTED && it.registrationId != excludingId }
-            .minByOrNull { it.queueSequence ?: Long.MAX_VALUE }
-
-    private fun canPromote(event: Event, now: Instant): Boolean =
-        event.status == EventStatus.OPEN && now.isBefore(event.startAt) && event.occupiedCount < event.capacity
+    /** Shared checks for [approve] and [decline]; null when the decision is allowed. */
+    private fun waitlistDecisionError(
+        event: Event,
+        eventRegistrations: List<Registration>,
+        registrationId: String,
+        organizer: User,
+    ): RegistrationError? {
+        if (organizer.role != Role.ORGANIZER || event.organizerId != organizer.uid) {
+            return RegistrationError.NOT_EVENT_ORGANIZER
+        }
+        if (event.status == EventStatus.CANCELLED) return RegistrationError.EVENT_CANCELLED
+        val registration = eventRegistrations.firstOrNull {
+            it.registrationId == registrationId && it.eventId == event.eventId
+        } ?: return RegistrationError.REGISTRATION_NOT_FOUND
+        if (registration.status != RegistrationStatus.WAITLISTED) return RegistrationError.NOT_WAITLISTED
+        return null
+    }
 }

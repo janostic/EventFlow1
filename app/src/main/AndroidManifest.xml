@@ -21,6 +21,12 @@
         </activity>
 
         <activity
+            android:name=".ui.auth.RegisterActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.auth.LoginActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.events.EventListActivity"
             android:exported="false" />
 

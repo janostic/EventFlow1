@@ -13,7 +13,6 @@ import com.eventflow.app.domain.registration.RegistrationError
 import com.eventflow.app.domain.registration.RegistrationResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
@@ -123,7 +122,6 @@ class RegistrationEngineTest {
         assertEquals(RegistrationStatus.CANCELLED, result.cancelled.status)
         assertEquals(NOW, result.cancelled.cancelledAt)
         assertEquals(0, result.event.occupiedCount)
-        assertNull(result.promoted)
     }
 
     @Test
@@ -134,21 +132,84 @@ class RegistrationEngineTest {
     }
 
     @Test
-    fun `cancel promotes the earliest waitlisted participant into the released seat`() {
+    fun `cancel leaves the released seat free for the organizer to approve`() {
         val regs = listOf(
             registration("r1", p1, RegistrationStatus.REGISTERED),
-            registration("w-late", p3, RegistrationStatus.WAITLISTED, queue = 2),
-            registration("w-early", p2, RegistrationStatus.WAITLISTED, queue = 1),
+            registration("w1", p2, RegistrationStatus.WAITLISTED, queue = 1),
         )
-        val e = event(capacity = 1, occupied = 1, waitlistCount = 2, waitlistSequence = 2)
+        val e = event(capacity = 1, occupied = 1, waitlistCount = 1, waitlistSequence = 1)
         val result = RegistrationEngine.cancel(e, regs, "r1", p1, NOW) as CancellationResult.Success
 
-        val promoted = result.promoted!!
-        assertEquals("w-early", promoted.registrationId)
-        assertEquals(RegistrationStatus.REGISTERED, promoted.status)
-        assertEquals(NOW, promoted.promotedAt)
-        assertEquals(1, result.event.occupiedCount) // seat released and immediately re-filled
+        assertEquals(0, result.event.occupiedCount) // no automatic promotion
         assertEquals(1, result.event.waitlistCount)
+    }
+
+    @Test
+    fun `newcomers cannot take a free seat while people are waitlisted`() {
+        val e = event(capacity = 2, occupied = 1, waitlistCount = 1, waitlistSequence = 1)
+        assertEquals(RegistrationError.EVENT_FULL, failure(RegistrationEngine.register(e, p3, emptyList(), NOW, "r")))
+        val joined = success(RegistrationEngine.joinWaitlist(e, p3, emptyList(), NOW, "w"))
+        assertEquals(RegistrationStatus.WAITLISTED, joined.registration.status)
+    }
+
+    // --- Organizer approve / decline -----------------------------------------------------
+
+    @Test
+    fun `organizer approves any waitlisted person when a seat is free`() {
+        val regs = listOf(
+            registration("w-early", p2, RegistrationStatus.WAITLISTED, queue = 1),
+            registration("w-late", p3, RegistrationStatus.WAITLISTED, queue = 2),
+        )
+        val e = event(capacity = 2, occupied = 1, waitlistCount = 2, waitlistSequence = 2)
+
+        // Out of queue order on purpose: the organizer chooses.
+        val result = success(RegistrationEngine.approve(e, regs, "w-late", organizer, NOW))
+        assertEquals(RegistrationStatus.REGISTERED, result.registration.status)
+        assertEquals(NOW, result.registration.promotedAt)
+        assertEquals(organizer.uid, result.registration.markedBy)
+        assertEquals(2, result.event.occupiedCount)
+        assertEquals(1, result.event.waitlistCount)
+    }
+
+    @Test
+    fun `approve is refused when no seat is free`() {
+        val regs = listOf(registration("w1", p2, RegistrationStatus.WAITLISTED, queue = 1))
+        val e = event(capacity = 1, occupied = 1, waitlistCount = 1, waitlistSequence = 1)
+        assertEquals(RegistrationError.NO_FREE_SEAT, failure(RegistrationEngine.approve(e, regs, "w1", organizer, NOW)))
+    }
+
+    @Test
+    fun `decline removes the person from the waitlist without a seat`() {
+        val regs = listOf(registration("w1", p2, RegistrationStatus.WAITLISTED, queue = 1))
+        val e = event(capacity = 1, occupied = 1, waitlistCount = 1, waitlistSequence = 1)
+
+        val result = success(RegistrationEngine.decline(e, regs, "w1", organizer, NOW))
+        assertEquals(RegistrationStatus.DECLINED, result.registration.status)
+        assertEquals(NOW, result.registration.declinedAt)
+        assertEquals(1, result.event.occupiedCount)
+        assertEquals(0, result.event.waitlistCount)
+    }
+
+    @Test
+    fun `declined participants cannot rejoin the event`() {
+        val regs = listOf(registration("w1", p2, RegistrationStatus.DECLINED, queue = 1))
+        val e = event(capacity = 1, occupied = 1)
+        assertEquals(RegistrationError.WAITLIST_DECLINED, failure(RegistrationEngine.joinWaitlist(e, p2, regs, NOW, "w2")))
+    }
+
+    @Test
+    fun `only the event's organizer can approve or decline, and only waitlisted entries`() {
+        val regs = listOf(
+            registration("w1", p2, RegistrationStatus.WAITLISTED, queue = 1),
+            registration("r1", p1, RegistrationStatus.REGISTERED),
+        )
+        val e = event(capacity = 3, occupied = 1, waitlistCount = 1)
+        val otherOrganizer = organizer.copy(uid = "someone-else")
+
+        assertEquals(RegistrationError.NOT_EVENT_ORGANIZER, failure(RegistrationEngine.approve(e, regs, "w1", otherOrganizer, NOW)))
+        assertEquals(RegistrationError.NOT_EVENT_ORGANIZER, failure(RegistrationEngine.decline(e, regs, "w1", p1, NOW)))
+        assertEquals(RegistrationError.NOT_WAITLISTED, failure(RegistrationEngine.approve(e, regs, "r1", organizer, NOW)))
+        assertEquals(RegistrationError.REGISTRATION_NOT_FOUND, failure(RegistrationEngine.decline(e, regs, "nope", organizer, NOW)))
     }
 
     @Test

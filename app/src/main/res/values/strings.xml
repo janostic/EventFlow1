@@ -27,6 +27,28 @@
     <string name="error_role_mismatch_participant">This account is a Participant account. Select Participant to sign in.</string>
     <string name="error_role_mismatch_organizer">This account is an Organizer account. Select Organizer to sign in.</string>
     <string name="error_account_inactive">This account is deactivated. Contact the administrator.</string>
+    <string name="error_invalid_credentials">Incorrect email or password.</string>
+    <string name="error_profile_missing">This account has no EventFlow profile. Create an account first.</string>
+    <string name="error_auth_failed">Sign-in failed. Please try again.</string>
+    <string name="login_no_account">No account yet?</string>
+    <string name="action_create_account">Create an account</string>
+
+    <!-- Register -->
+    <string name="title_register">Create an account</string>
+    <string name="label_full_name">Full name</string>
+    <string name="label_contact_number">Contact number (optional)</string>
+    <string name="label_confirm_password">Confirm password</string>
+    <string name="label_account_type">Account type</string>
+    <string name="action_register_account">Create account</string>
+    <string name="register_have_account">Already have an account? Sign in</string>
+    <string name="error_full_name_required">Full name is required</string>
+    <string name="error_contact_invalid">Enter a valid phone number (7 to 15 digits)</string>
+    <string name="error_password_mismatch">Passwords do not match</string>
+    <string name="error_email_in_use">An account with this email already exists. Sign in instead.</string>
+    <string name="error_weak_password">Choose a stronger password (at least 6 characters).</string>
+    <string name="error_register_failed">Could not create the account. Please try again.</string>
+    <string name="error_profile_rejected">The database refused to save your profile. Check that the EventFlow Firestore rules are published in the Firebase console.</string>
+    <string name="msg_account_created">Welcome to EventFlow, %1$s!</string>
 
     <!-- Event list -->
     <string name="title_events">Upcoming events</string>
@@ -51,6 +73,7 @@
     <string name="status_registered">Registered</string>
     <string name="status_waitlisted">Waitlisted</string>
     <string name="status_attended">Attended</string>
+    <string name="status_declined">Declined</string>
 
     <!-- Event details -->
     <string name="title_event_details">Event details</string>
@@ -62,20 +85,21 @@
     <string name="about_event">About this event</string>
     <string name="your_registration">Your registration</string>
     <string name="my_registered_since">Registered on %1$s</string>
-    <string name="my_waitlist_position">You are #%1$d on the waitlist. You will get a seat automatically if one is released.</string>
+    <string name="my_waitlist_position">You are on the waitlist. The organizer can approve you when a seat is free.</string>
     <string name="my_attended">Your attendance has been recorded.</string>
+    <string name="my_declined">The organizer did not approve your waitlist request for this event.</string>
     <string name="action_register">Register</string>
     <string name="action_join_waitlist">Join waitlist</string>
     <string name="action_cancel_registration">Cancel registration</string>
     <string name="action_leave_waitlist">Leave waitlist</string>
     <string name="cancel_confirm_title">Cancel your registration?</string>
-    <string name="cancel_confirm_message">Your seat will be released and given to the next person on the waitlist. You can register again later only if seats are still available.</string>
+    <string name="cancel_confirm_message">Your seat will be released. You can register again later only if seats are still available.</string>
     <string name="leave_waitlist_confirm_title">Leave the waitlist?</string>
     <string name="leave_waitlist_confirm_message">You will lose your place in the queue.</string>
     <string name="action_confirm_cancel">Yes, cancel</string>
     <string name="action_keep">Keep it</string>
     <string name="waitlist_offer_title">Event is full</string>
-    <string name="waitlist_offer_message">All seats are taken. Join the waitlist to get a seat automatically if someone cancels.</string>
+    <string name="waitlist_offer_message">All seats are taken. Join the waitlist and the organizer can approve you when a seat is free.</string>
     <string name="msg_registered">You are registered. See you there!</string>
     <string name="msg_waitlisted">You joined the waitlist.</string>
     <string name="msg_cancelled">Your registration was cancelled and the seat was released.</string>
@@ -99,6 +123,11 @@
     <string name="error_not_owner">You can only cancel your own registration.</string>
     <string name="error_not_active">This registration is no longer active.</string>
     <string name="error_cutoff_passed">The cancellation cutoff has passed. Please contact the organizer.</string>
+    <string name="error_waitlist_declined">The organizer did not approve your waitlist request for this event.</string>
+    <string name="error_not_waitlisted">This person is no longer on the waitlist.</string>
+    <string name="error_no_free_seat">No seat is free. Raise the capacity or wait for a cancellation, then approve.</string>
+    <string name="error_network">Could not reach the server. Check your connection and try again.</string>
+    <string name="error_permission_denied">The server refused this change. Sign out and in again, then retry.</string>
 
     <!-- Organizer dashboard -->
     <string name="title_organizer_dashboard">My events</string>
@@ -153,18 +182,27 @@
 
     <!-- Participant list -->
     <string name="title_participants">Participants</string>
-    <string name="participant_summary">%1$d registered · %2$d waitlisted · %3$d cancelled · %4$d attended</string>
+    <string name="participant_summary">%1$d of %2$d seats taken · %3$d free · %4$d waiting for approval</string>
+    <string name="waitlist_no_seat_hint">No seat is free, so Approve is off. Raise the capacity or wait for a cancellation.</string>
     <string name="hint_search_participants">Search participants by name</string>
     <string name="filter_status_all">All (%1$d)</string>
     <string name="filter_status_registered">Registered (%1$d)</string>
     <string name="filter_status_waitlisted">Waitlisted (%1$d)</string>
     <string name="filter_status_cancelled">Cancelled (%1$d)</string>
     <string name="filter_status_attended">Attended (%1$d)</string>
+    <string name="filter_status_declined">Declined (%1$d)</string>
     <string name="participant_detail_registered">Registered %1$s</string>
-    <string name="participant_detail_promoted">Promoted from waitlist %1$s</string>
+    <string name="participant_detail_promoted">Approved from waitlist %1$s</string>
     <string name="participant_detail_waitlisted">Waitlist #%1$d · joined %2$s</string>
     <string name="participant_detail_cancelled">Cancelled %1$s</string>
     <string name="participant_detail_attended">Attended %1$s</string>
+    <string name="participant_detail_declined">Declined %1$s</string>
+    <string name="action_approve">Approve</string>
+    <string name="action_decline">Decline</string>
+    <string name="decline_confirm_title">Decline %1$s?</string>
+    <string name="decline_confirm_message">They will be removed from the waitlist and cannot join it again for this event.</string>
+    <string name="msg_approved">%1$s now has a seat.</string>
+    <string name="msg_declined">%1$s was removed from the waitlist.</string>
     <string name="empty_participants_title">No participants yet</string>
     <string name="empty_participants_message">Registrations for this event will appear here.</string>
     <string name="empty_participants_filtered_title">No matching participants</string>

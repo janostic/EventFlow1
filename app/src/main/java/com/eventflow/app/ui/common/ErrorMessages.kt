@@ -22,6 +22,12 @@ fun RegistrationError.messageRes(): Int = when (this) {
     RegistrationError.NOT_OWNER -> R.string.error_not_owner
     RegistrationError.NOT_ACTIVE -> R.string.error_not_active
     RegistrationError.CANCELLATION_CUTOFF_PASSED -> R.string.error_cutoff_passed
+    RegistrationError.WAITLIST_DECLINED -> R.string.error_waitlist_declined
+    RegistrationError.NOT_EVENT_ORGANIZER -> R.string.error_not_event_owner
+    RegistrationError.NOT_WAITLISTED -> R.string.error_not_waitlisted
+    RegistrationError.NO_FREE_SEAT -> R.string.error_no_free_seat
+    RegistrationError.NETWORK_ERROR -> R.string.error_network
+    RegistrationError.PERMISSION_DENIED -> R.string.error_permission_denied
 }
 
 @StringRes

@@ -4,6 +4,7 @@ import com.eventflow.app.data.model.Role
 import com.eventflow.app.data.model.User
 import com.eventflow.app.data.repository.AuthRepository
 import com.eventflow.app.data.repository.LoginResult
+import com.eventflow.app.data.repository.RegisterResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,33 @@ class LocalAuthRepository(
         _currentUser.value = user
         return LoginResult.Success(user)
     }
+
+    override suspend fun register(
+        fullName: String,
+        email: String,
+        password: String,
+        contactNumber: String,
+        role: Role,
+    ): RegisterResult {
+        delay(latencyMs)
+        val key = email.trim().lowercase()
+        if (role == Role.ADMIN) return RegisterResult.Failed
+        if (store.users.value.containsKey(key)) return RegisterResult.EmailInUse
+        val user = User(
+            uid = "local-${UUID.randomUUID()}",
+            fullName = fullName.trim(),
+            email = key,
+            contactNumber = contactNumber.trim(),
+            role = role,
+            createdAt = clock(),
+        )
+        store.users.update { it + (key to user) }
+        _currentUser.value = user
+        return RegisterResult.Success(user)
+    }
+
+    /** Nothing survives a restart in local mode, so only the in-memory session counts. */
+    override suspend fun restoreSession(): User? = _currentUser.value
 
     override fun logout() {
         _currentUser.value = null

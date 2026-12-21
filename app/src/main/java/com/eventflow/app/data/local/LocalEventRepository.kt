@@ -17,8 +17,17 @@ class LocalEventRepository(
     private val latencyMs: Long = 300,
 ) : EventRepository {
 
-    override fun observeEvents(): Flow<List<Event>> =
-        store.events.map { events -> events.values.sortedBy { it.startAt } }
+    override fun observePublishedEvents(): Flow<List<Event>> =
+        store.events.map { events ->
+            events.values
+                .filter { it.status == EventStatus.OPEN || it.status == EventStatus.CLOSED }
+                .sortedBy { it.startAt }
+        }
+
+    override fun observeOrganizerEvents(organizerId: String): Flow<List<Event>> =
+        store.events.map { events ->
+            events.values.filter { it.organizerId == organizerId }.sortedBy { it.startAt }
+        }
 
     override fun observeEvent(eventId: String): Flow<Event?> =
         store.events.map { it[eventId] }.distinctUntilChanged()
@@ -42,6 +51,8 @@ class LocalEventRepository(
                 if (existing.status == EventStatus.CANCELLED) return@withLock SaveEventResult.NotEditable
                 // Re-checked under the lock: a registration may have arrived meanwhile (BR-21).
                 if (event.capacity < existing.occupiedCount) return@withLock SaveEventResult.CapacityBelowOccupancy
+                // Extra seats from a raised capacity stay free until the organizer
+                // approves people from the waitlist (see RegistrationEngine).
                 event.copy(
                     occupiedCount = existing.occupiedCount,
                     waitlistCount = existing.waitlistCount,

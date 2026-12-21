@@ -51,4 +51,10 @@ data class Event(
 ) {
     val remainingSeats: Int get() = (capacity - occupiedCount).coerceAtLeast(0)
     val isFull: Boolean get() = occupiedCount >= capacity
+
+    /**
+     * Whether a newcomer may take a seat directly. While anyone is waitlisted,
+     * free seats are held for the organizer to give out with Approve.
+     */
+    val acceptsDirectRegistration: Boolean get() = !isFull && waitlistCount == 0
 }

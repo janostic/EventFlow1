@@ -26,6 +26,8 @@ fun Chip.showRegistrationStatus(status: RegistrationStatus) = when (status) {
         applyStatus(R.string.status_cancelled, R.color.chip_cancelled_bg, R.color.chip_cancelled_text)
     RegistrationStatus.ATTENDED ->
         applyStatus(R.string.status_attended, R.color.chip_attended_bg, R.color.chip_attended_text)
+    RegistrationStatus.DECLINED ->
+        applyStatus(R.string.status_declined, R.color.chip_cancelled_bg, R.color.chip_cancelled_text)
 }
 
 private fun Chip.applyStatus(@StringRes label: Int, @ColorRes background: Int, @ColorRes textColor: Int) {

@@ -32,9 +32,8 @@ class OrganizerDashboardViewModel(
     private val user: User = requireNotNull(authRepository.currentUser.value) { "No signed-in user" }
 
     /** Only events this organizer owns (BR-03); statistics are computed from them. */
-    val uiState: StateFlow<UiState> = eventRepository.observeEvents()
-        .map { all ->
-            val mine = all.filter { it.organizerId == user.uid }
+    val uiState: StateFlow<UiState> = eventRepository.observeOrganizerEvents(user.uid)
+        .map { mine ->
             UiState(
                 isLoading = false,
                 events = mine,

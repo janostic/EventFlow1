@@ -91,8 +91,9 @@ class EventDetailsActivity : AppCompatActivity() {
                     R.string.my_registered_since,
                     DateTimeUtils.formatDateTime(mine.promotedAt ?: mine.registeredAt),
                 )
-                RegistrationStatus.WAITLISTED -> getString(R.string.my_waitlist_position, state.waitlistPosition ?: 0)
+                RegistrationStatus.WAITLISTED -> getString(R.string.my_waitlist_position)
                 RegistrationStatus.ATTENDED -> getString(R.string.my_attended)
+                RegistrationStatus.DECLINED -> getString(R.string.my_declined)
                 RegistrationStatus.CANCELLED -> ""
             }
         }

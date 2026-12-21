@@ -1,0 +1,206 @@
+rules_version = '2';
+
+// EventFlow security rules. Field names match
+// app/src/main/java/com/eventflow/app/data/firebase/FirestoreMapping.kt.
+//
+//   users/{uid}                        profile; role and isActive are set once at sign-up
+//   events/{eventId}                   events with seat counters
+//   registrations/{eventId}_{userId}   one record per participant per event
+//
+// Registration changes and their counter changes are written in one transaction,
+// so each side checks the other with getAfter().
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+
+    function userPath(id) { return /databases/$(database)/documents/users/$(id); }
+    function eventPath(id) { return /databases/$(database)/documents/events/$(id); }
+    function regPath(id) { return /databases/$(database)/documents/registrations/$(id); }
+
+    function hasRole(role) {
+      return signedIn()
+        && exists(userPath(uid()))
+        && get(userPath(uid())).data.isActive == true
+        && get(userPath(uid())).data.role == role;
+    }
+
+    function changedKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ---------------------------------------------------------------- users
+    match /users/{userId} {
+      allow read: if signedIn() && uid() == userId;
+
+      // Self sign-up only. Admins are created by hand in the console.
+      allow create: if signedIn() && uid() == userId
+        && request.resource.data.keys().hasOnly(['fullName', 'email', 'contactNumber', 'role', 'isActive', 'createdAt'])
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() > 0
+        && request.resource.data.fullName.size() <= 80
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role in ['PARTICIPANT', 'ORGANIZER']
+        && request.resource.data.isActive == true;
+
+      // Name and contact number may change; role, active flag and email may not.
+      allow update: if signedIn() && uid() == userId
+        && !changedKeys().hasAny(['role', 'isActive', 'email', 'createdAt']);
+
+      allow delete: if false;
+    }
+
+    // --------------------------------------------------------------- events
+    match /events/{eventId} {
+      function ev() { return resource.data; }
+      function next() { return request.resource.data; }
+      function counters() { return ['occupiedCount', 'waitlistCount', 'waitlistSequence']; }
+
+      function validDetails() {
+        return next().title is string && next().title.size() > 0 && next().title.size() <= 100
+          && next().capacity is int && next().capacity >= 1 && next().capacity <= 10000
+          && next().status in ['DRAFT', 'OPEN', 'CLOSED', 'CANCELLED']
+          && next().startAt < next().endAt
+          && next().registrationDeadline <= next().startAt
+          && next().cancellationCutoff <= next().startAt;
+      }
+
+      // The participant's own registration, as it will be after this write.
+      function myReg() { return regPath(eventId + '_' + uid()); }
+      function myRegChanged() {
+        return existsAfter(myReg())
+          && (!exists(myReg()) || get(myReg()).data.status != getAfter(myReg()).data.status);
+      }
+      function myStatusAfter() { return getAfter(myReg()).data.status; }
+
+      function same(field) { return next()[field] == ev()[field]; }
+      function stepped(field, by) { return next()[field] == ev()[field] + by; }
+
+      // Counter changes a participant may make, each tied to their own registration change.
+      function participantCounterChange() {
+        return hasRole('PARTICIPANT')
+          && changedKeys().hasOnly(counters())
+          && myRegChanged()
+          && (
+            // register: takes a free seat; only when nobody is waiting for approval
+            (myStatusAfter() == 'REGISTERED' && stepped('occupiedCount', 1)
+              && next().occupiedCount <= ev().capacity && ev().waitlistCount == 0
+              && same('waitlistCount') && same('waitlistSequence'))
+            // join the waitlist
+            || (myStatusAfter() == 'WAITLISTED' && stepped('waitlistCount', 1)
+              && stepped('waitlistSequence', 1) && same('occupiedCount'))
+            // cancel a seat, or leave the waitlist
+            || (myStatusAfter() == 'CANCELLED' && same('waitlistSequence') && (
+                 (stepped('occupiedCount', -1) && same('waitlistCount'))
+                 || (stepped('waitlistCount', -1) && same('occupiedCount'))))
+          );
+      }
+
+      // Approve (seat +1, waitlist -1) or decline (waitlist -1) by the event's organizer.
+      function organizerCounterChange() {
+        return changedKeys().hasOnly(counters())
+          && same('waitlistSequence')
+          && stepped('waitlistCount', -1)
+          && (same('occupiedCount')
+              || (stepped('occupiedCount', 1) && next().occupiedCount <= ev().capacity));
+      }
+
+      function isOwner() { return hasRole('ORGANIZER') && ev().organizerId == uid(); }
+
+      allow read: if signedIn()
+        && (resource == null || resource.data.status in ['OPEN', 'CLOSED'] || resource.data.organizerId == uid());
+
+      allow create: if hasRole('ORGANIZER')
+        && next().organizerId == uid()
+        && next().occupiedCount == 0 && next().waitlistCount == 0 && next().waitlistSequence == 0
+        && next().isSample == false
+        && validDetails();
+
+      allow update: if
+        // Owner edits the details; counters are left alone. Cancelled events are frozen.
+        (isOwner() && ev().status != 'CANCELLED'
+          && next().organizerId == uid()
+          && !changedKeys().hasAny(counters().concat(['createdAt', 'isSample']))
+          && next().capacity >= ev().occupiedCount
+          && validDetails())
+        || (isOwner() && organizerCounterChange())
+        || participantCounterChange();
+
+      // Events are cancelled, never deleted, so history and reports stay intact.
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------- registrations
+    match /registrations/{regId} {
+      function reg() { return resource.data; }
+      function next() { return request.resource.data; }
+      function eventBefore() { return get(eventPath(next().eventId)).data; }
+      function eventAfter() { return getAfter(eventPath(next().eventId)).data; }
+
+      // A participant takes a seat or joins the waitlist (a new record, or over their own cancelled one).
+      function joinIsValid() {
+        return hasRole('PARTICIPANT')
+          && regId == next().eventId + '_' + uid()
+          && next().registrationId == regId
+          && next().userId == uid()
+          && next().organizerId == eventBefore().organizerId
+          && eventBefore().status == 'OPEN'
+          && request.time < eventBefore().registrationDeadline
+          && request.time < eventBefore().startAt
+          && (
+            (next().status == 'REGISTERED'
+              && eventAfter().occupiedCount == eventBefore().occupiedCount + 1)
+            || (next().status == 'WAITLISTED'
+              && eventAfter().waitlistCount == eventBefore().waitlistCount + 1
+              && next().queueSequence == eventAfter().waitlistSequence)
+          );
+      }
+
+      // A participant cancels their seat (before the cutoff) or leaves the waitlist.
+      function cancelIsValid() {
+        return hasRole('PARTICIPANT')
+          && reg().userId == uid()
+          && next().status == 'CANCELLED'
+          && changedKeys().hasOnly(['status', 'cancelledAt'])
+          && (
+            (reg().status == 'REGISTERED'
+              && request.time < eventBefore().cancellationCutoff
+              && eventAfter().occupiedCount == eventBefore().occupiedCount - 1)
+            || (reg().status == 'WAITLISTED'
+              && eventAfter().waitlistCount == eventBefore().waitlistCount - 1)
+          );
+      }
+
+      // The event's organizer approves or declines a waitlisted participant.
+      function decisionIsValid() {
+        return hasRole('ORGANIZER')
+          && eventBefore().organizerId == uid()
+          && eventBefore().status != 'CANCELLED'
+          && reg().status == 'WAITLISTED'
+          && next().markedBy == uid()
+          && changedKeys().hasOnly(['status', 'promotedAt', 'declinedAt', 'markedBy'])
+          && (
+            (next().status == 'REGISTERED'
+              && request.time < eventBefore().startAt
+              && eventAfter().occupiedCount == eventBefore().occupiedCount + 1
+              && eventAfter().occupiedCount <= eventAfter().capacity
+              && eventAfter().waitlistCount == eventBefore().waitlistCount - 1)
+            || (next().status == 'DECLINED'
+              && eventAfter().waitlistCount == eventBefore().waitlistCount - 1)
+          );
+      }
+
+      // resource == null: the register transaction reads the record before it exists.
+      allow read: if signedIn()
+        && (resource == null || resource.data.userId == uid() || resource.data.organizerId == uid());
+
+      allow create: if joinIsValid();
+
+      // A DECLINED record can never be overwritten, so a declined participant stays out.
+      allow update: if (reg().status == 'CANCELLED' && joinIsValid())
+        || cancelIsValid()
+        || decisionIsValid();
+
+      allow delete: if false;
+    }
+  }
+}

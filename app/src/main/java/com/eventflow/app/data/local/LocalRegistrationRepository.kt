@@ -50,25 +50,30 @@ class LocalRegistrationRepository(
                 ?: return@withLock CancellationResult.Failure(RegistrationError.EVENT_NOT_FOUND)
             val result = RegistrationEngine.cancel(event, registrationsFor(eventId), registrationId, user, clock())
             if (result is CancellationResult.Success) {
-                val cancelled = result.cancelled
-                val promoted = result.promoted
                 store.events.update { it + (eventId to result.event) }
-                store.registrations.update { list ->
-                    list.map { registration ->
-                        when {
-                            registration.registrationId == cancelled.registrationId -> cancelled
-                            promoted != null && registration.registrationId == promoted.registrationId -> promoted
-                            else -> registration
-                        }
-                    }
-                }
+                replaceRegistration(result.cancelled)
             }
             result
         }
     }
 
+    override suspend fun approve(eventId: String, registrationId: String, organizer: User): RegistrationResult =
+        applyRegistration(eventId, isNew = false) { event, registrations ->
+            RegistrationEngine.approve(event, registrations, registrationId, organizer, clock())
+        }
+
+    override suspend fun decline(eventId: String, registrationId: String, organizer: User): RegistrationResult =
+        applyRegistration(eventId, isNew = false) { event, registrations ->
+            RegistrationEngine.decline(event, registrations, registrationId, organizer, clock())
+        }
+
+    /**
+     * Runs [operation] under the lock and saves its result: [isNew] adds the
+     * returned registration, otherwise it replaces the stored one with the same id.
+     */
     private suspend fun applyRegistration(
         eventId: String,
+        isNew: Boolean = true,
         operation: (Event, List<Registration>) -> RegistrationResult,
     ): RegistrationResult {
         delay(latencyMs)
@@ -78,9 +83,19 @@ class LocalRegistrationRepository(
             val result = operation(event, registrationsFor(eventId))
             if (result is RegistrationResult.Success) {
                 store.events.update { it + (eventId to result.event) }
-                store.registrations.update { it + result.registration }
+                if (isNew) {
+                    store.registrations.update { it + result.registration }
+                } else {
+                    replaceRegistration(result.registration)
+                }
             }
             result
+        }
+    }
+
+    private fun replaceRegistration(updated: Registration) {
+        store.registrations.update { list ->
+            list.map { if (it.registrationId == updated.registrationId) updated else it }
         }
     }
 

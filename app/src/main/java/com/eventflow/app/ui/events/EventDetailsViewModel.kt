@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -50,7 +51,6 @@ class EventDetailsViewModel(
         val event: Event? = null,
         /** The participant's current (non-cancelled) registration, if any. */
         val myRegistration: Registration? = null,
-        val waitlistPosition: Int? = null,
         val primaryAction: DetailAction? = null,
         val primaryEnabled: Boolean = false,
         val secondaryAction: DetailAction? = null,
@@ -73,9 +73,11 @@ class EventDetailsViewModel(
     private val _events = Channel<DetailEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    // Only the participant's own records: in Firebase mode nobody else's are readable.
     val uiState: StateFlow<UiState> = combine(
         eventRepository.observeEvent(eventId),
-        registrationRepository.observeEventRegistrations(eventId),
+        registrationRepository.observeUserRegistrations(user.uid)
+            .map { mine -> mine.filter { it.eventId == eventId } },
         submitting,
     ) { event, registrations, busy ->
         if (event == null) UiState(isLoading = false, notFound = true) else buildState(event, registrations, busy)
@@ -133,7 +135,8 @@ class EventDetailsViewModel(
                 base.copy(primaryAction = DetailAction.REGISTER, primaryEnabled = false, blockedReason = error.messageRes())
             } else {
                 base.copy(
-                    primaryAction = if (event.isFull) DetailAction.JOIN_WAITLIST else DetailAction.REGISTER,
+                    // While people are waitlisted, free seats are for the organizer to approve.
+                    primaryAction = if (event.acceptsDirectRegistration) DetailAction.REGISTER else DetailAction.JOIN_WAITLIST,
                     primaryEnabled = !busy,
                 )
             }
@@ -149,12 +152,12 @@ class EventDetailsViewModel(
                 )
             }
             RegistrationStatus.WAITLISTED -> base.copy(
-                waitlistPosition = RegistrationEngine.waitlistPosition(registrations, mine),
                 secondaryAction = DetailAction.LEAVE_WAITLIST,
                 secondaryEnabled = !busy,
             )
+            // Declined by the organizer: no action is offered (the reason is shown on the card).
             // Attended: nothing left to do. Cancelled is excluded when choosing `mine`.
-            RegistrationStatus.ATTENDED, RegistrationStatus.CANCELLED -> base
+            RegistrationStatus.DECLINED, RegistrationStatus.ATTENDED, RegistrationStatus.CANCELLED -> base
         }
     }
 

@@ -6,7 +6,10 @@ enum class RegistrationStatus {
     REGISTERED,
     WAITLISTED,
     CANCELLED,
-    ATTENDED;
+    ATTENDED,
+
+    /** Removed from the waitlist by the organizer; cannot rejoin this event's waitlist. */
+    DECLINED;
 
     /** Active registrations block a second registration for the same event (BR-05). */
     val isActive: Boolean get() = this == REGISTERED || this == WAITLISTED
@@ -27,12 +30,16 @@ data class Registration(
     /** Copied from the user profile so organizer lists need no extra reads. */
     val participantName: String,
     val status: RegistrationStatus,
-    /** Set only for waitlist entries; lower numbers are promoted first. */
+    /** Set only for waitlist entries; gives the waitlist its first-come order. */
     val queueSequence: Long? = null,
     /** When the participant registered or joined the waitlist. */
     val registeredAt: Instant,
+    /** When the organizer approved this waitlist entry. */
     val promotedAt: Instant? = null,
     val cancelledAt: Instant? = null,
     val attendedAt: Instant? = null,
+    /** When the organizer declined this waitlist entry. */
+    val declinedAt: Instant? = null,
+    /** uid of the organizer who approved, declined or marked attendance. */
     val markedBy: String? = null,
 )
